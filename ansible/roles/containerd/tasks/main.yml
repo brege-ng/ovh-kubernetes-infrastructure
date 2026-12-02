@@ -1,0 +1,35 @@
+---
+- name: Installer containerd
+  ansible.builtin.apt:
+    name: containerd
+    state: present
+    update_cache: true
+
+- name: Créer le dossier de configuration containerd
+  ansible.builtin.file:
+    path: /etc/containerd
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Générer la configuration par défaut de containerd
+  ansible.builtin.shell: |
+    set -o pipefail
+    containerd config default > /etc/containerd/config.toml
+  args:
+    creates: /etc/containerd/config.toml
+    executable: /bin/bash
+
+- name: Activer SystemdCgroup pour Kubernetes
+  ansible.builtin.replace:
+    path: /etc/containerd/config.toml
+    regexp: 'SystemdCgroup = false'
+    replace: 'SystemdCgroup = true'
+  notify: Redémarrer containerd
+
+- name: Activer et démarrer containerd
+  ansible.builtin.service:
+    name: containerd
+    enabled: true
+    state: started
