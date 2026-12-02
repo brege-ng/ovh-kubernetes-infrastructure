@@ -1,0 +1,22 @@
+---
+- name: Générer une commande kubeadm join sur le control plane
+  hosts: control_plane
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Générer un token de jonction temporaire
+      ansible.builtin.command: kubeadm token create --print-join-command
+      register: kubeadm_join_command
+      changed_when: true
+      no_log: true
+
+- name: Joindre les workers au cluster
+  hosts: workers
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Joindre le worker s'il ne fait pas déjà partie du cluster
+      ansible.builtin.command:
+        cmd: "{{ hostvars[groups['control_plane'][0]].kubeadm_join_command.stdout }}"
+        creates: /etc/kubernetes/kubelet.conf
+      no_log: true
