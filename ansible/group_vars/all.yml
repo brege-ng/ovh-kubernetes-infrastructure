@@ -3,8 +3,9 @@ automation_user: ansible
 automation_ssh_public_key: "{{ lookup('env', 'ANSIBLE_AUTOMATION_PUBLIC_KEY') }}"
 timezone: Etc/UTC
 
-kubernetes_minor_version: "1.33"
-kubernetes_package_version: "1.33.0-1.1"
+# Kubernetes 1.37 is actively supported as of 2026-12-02.
+kubernetes_minor_version: "1.37"
+kubernetes_package_version: "1.37.3-1.1"
 pod_network_cidr: "10.244.0.0/16"
 flannel_version: "v0.26.7"
 
