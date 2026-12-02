@@ -1,0 +1,13 @@
+---
+automation_user: ansible
+automation_ssh_public_key: "{{ lookup('env', 'ANSIBLE_AUTOMATION_PUBLIC_KEY') }}"
+timezone: Etc/UTC
+
+kubernetes_minor_version: "1.33"
+kubernetes_package_version: "1.33.0-1.1"
+pod_network_cidr: "10.244.0.0/16"
+flannel_version: "v0.26.7"
+
+# À remplacer par les IP/CIDR d'administration avant d'activer UFW.
+admin_ssh_cidrs: []
+enable_ufw: false
