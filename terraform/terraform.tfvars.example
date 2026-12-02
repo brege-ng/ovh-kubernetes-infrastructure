@@ -1,0 +1,15 @@
+# Copier dans terraform.tfvars, fichier ignoré par Git.
+# Vérifier les valeurs dans le catalogue OVH avant toute commande.
+
+ovh_endpoint   = "ovh-eu"
+vps_plan_code  = "REMPLACER_PAR_UN_PLAN_VPS_CLASSIC"
+vps_datacenter = "REMPLACER_PAR_UN_DATACENTER"
+vps_os         = "Ubuntu 24.04"
+vps_image_id   = "UUID_IMAGE_UBUNTU_24_04"
+ssh_public_key = "ssh-ed25519 AAAA... commentaire"
+
+subscription_duration = "P1M"
+pricing_mode           = "default"
+
+# Facultatif : par défaut, Terraform lit la filiale du compte OVH.
+# ovh_subsidiary_override = "FR"
