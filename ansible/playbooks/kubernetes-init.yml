@@ -1,0 +1,48 @@
+---
+- name: Initialiser le cluster Kubernetes sur le control plane
+  hosts: control_plane
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Vérifier que les prérequis Kubernetes sont installés
+      ansible.builtin.command: kubeadm version
+      changed_when: false
+
+    - name: Initialiser le control plane une seule fois
+      ansible.builtin.command:
+        argv:
+          - kubeadm
+          - init
+          - --apiserver-advertise-address={{ ansible_host | default(ansible_default_ipv4.address) }}
+          - --pod-network-cidr={{ pod_network_cidr }}
+      args:
+        creates: /etc/kubernetes/admin.conf
+
+    - name: Créer le dossier kubeconfig pour l'utilisateur distant
+      ansible.builtin.file:
+        path: "{{ ansible_env.HOME }}/.kube"
+        state: directory
+        owner: "{{ ansible_user_id }}"
+        group: "{{ ansible_user_id }}"
+        mode: "0700"
+
+    - name: Copier le kubeconfig administrateur
+      ansible.builtin.copy:
+        src: /etc/kubernetes/admin.conf
+        dest: "{{ ansible_env.HOME }}/.kube/config"
+        remote_src: true
+        owner: "{{ ansible_user_id }}"
+        group: "{{ ansible_user_id }}"
+        mode: "0600"
+
+    - name: Installer Flannel CNI
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - apply
+          - -f
+          - "https://github.com/flannel-io/flannel/releases/download/{{ flannel_version }}/kube-flannel.yml"
+      environment:
+        KUBECONFIG: "{{ ansible_env.HOME }}/.kube/config"
+      register: flannel_apply
+      changed_when: "'created' in flannel_apply.stdout or 'configured' in flannel_apply.stdout"
