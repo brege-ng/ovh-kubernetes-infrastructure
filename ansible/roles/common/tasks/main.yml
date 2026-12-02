@@ -1,0 +1,82 @@
+---
+- name: Mettre à jour le cache APT et les paquets
+  ansible.builtin.apt:
+    update_cache: true
+    upgrade: dist
+    cache_valid_time: 3600
+
+- name: Installer les paquets de base
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - gnupg
+      - jq
+      - chrony
+      - ufw
+      - unattended-upgrades
+    state: present
+
+- name: Configurer le fuseau horaire
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+- name: Créer le compte d'automatisation
+  ansible.builtin.user:
+    name: "{{ automation_user }}"
+    groups: sudo
+    append: true
+    shell: /bin/bash
+    create_home: true
+    state: present
+
+- name: Installer la clé SSH publique du compte d'automatisation
+  ansible.posix.authorized_key:
+    user: "{{ automation_user }}"
+    key: "{{ automation_ssh_public_key }}"
+    state: present
+  when: automation_ssh_public_key | length > 0
+
+- name: Configurer sudo pour le compte d'automatisation
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/{{ automation_user }}"
+    content: "{{ automation_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "visudo -cf %s"
+
+- name: Désactiver le swap immédiatement
+  ansible.builtin.command: swapoff -a
+  changed_when: false
+
+- name: Désactiver le swap dans fstab
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^([^#].*\s+swap\s+.*)$'
+    replace: '# \1'
+
+- name: Autoriser SSH depuis les CIDR administrateurs si UFW est activé
+  community.general.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+    src: "{{ item }}"
+  loop: "{{ admin_ssh_cidrs }}"
+  when: enable_ufw | bool
+
+- name: Autoriser le trafic entre les nœuds Kubernetes si UFW est activé
+  community.general.ufw:
+    rule: allow
+    from_ip: "{{ hostvars[item].ansible_host }}"
+  loop: "{{ groups['kubernetes'] }}"
+  when:
+    - enable_ufw | bool
+    - hostvars[item].ansible_host is defined
+
+- name: Activer UFW avec politique entrante restrictive
+  community.general.ufw:
+    state: enabled
+    policy: deny
+    direction: incoming
+  when: enable_ufw | bool
