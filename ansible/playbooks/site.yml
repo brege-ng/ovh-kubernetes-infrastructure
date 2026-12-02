@@ -1,0 +1,9 @@
+---
+- name: Préparer les quatre VPS Ubuntu pour Kubernetes
+  hosts: kubernetes
+  become: true
+  gather_facts: true
+  roles:
+    - common
+    - containerd
+    - kubernetes_prerequisites
