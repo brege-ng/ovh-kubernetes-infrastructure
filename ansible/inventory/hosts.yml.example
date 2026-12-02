@@ -1,0 +1,25 @@
+all:
+  vars:
+    ansible_user: ubuntu
+    ansible_ssh_private_key_file: ~/.ssh/ovh_kubernetes
+    ansible_python_interpreter: /usr/bin/python3
+
+  children:
+    control_plane:
+      hosts:
+        k8s-cp-01:
+          ansible_host: REMPLACER_IP_PUBLIQUE_VPS_1
+
+    workers:
+      hosts:
+        k8s-worker-01:
+          ansible_host: REMPLACER_IP_PUBLIQUE_VPS_2
+        k8s-worker-02:
+          ansible_host: REMPLACER_IP_PUBLIQUE_VPS_3
+        k8s-worker-03:
+          ansible_host: REMPLACER_IP_PUBLIQUE_VPS_4
+
+    kubernetes:
+      children:
+        control_plane:
+        workers:
